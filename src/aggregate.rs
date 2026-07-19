@@ -18,12 +18,12 @@ pub fn statistics(total_detected: u32, sampled: bool, books: &[EnrichedBook]) ->
         .collect();
     let mut votes: BTreeMap<String, f64> = BTreeMap::new();
     for book in books {
-        if let Some(categories) = &book.volume.categories {
-            if !categories.is_empty() {
-                let share = 1.0 / categories.len() as f64;
-                for category in categories {
-                    *votes.entry(category.clone()).or_default() += share;
-                }
+        if let Some(categories) = &book.volume.categories
+            && !categories.is_empty()
+        {
+            let share = 1.0 / categories.len() as f64;
+            for category in categories {
+                *votes.entry(category.clone()).or_default() += share;
             }
         }
     }

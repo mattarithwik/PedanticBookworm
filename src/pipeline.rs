@@ -112,7 +112,76 @@ pub fn sample_books_with_rng<R: Rng + ?Sized>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        config::Config,
+        domain::{BookDetection, EnrichedBook, LibraryStats},
+        google_books::BooksProvider,
+        openai::AiProvider,
+    };
+    use async_trait::async_trait;
     use rand::SeedableRng;
+    use secrecy::SecretString;
+
+    struct FakeAi;
+
+    #[async_trait]
+    impl AiProvider for FakeAi {
+        async fn extract(&self, image: &str) -> Result<BookDetection, AppError> {
+            assert!(image.starts_with("data:image/png;base64,"));
+            Ok(BookDetection {
+                is_bookshelf: true,
+                total_book_count: 2,
+                books: vec![
+                    DetectedBook {
+                        title: "Dune".into(),
+                        author: Some("Frank Herbert".into()),
+                    },
+                    DetectedBook {
+                        title: "Dune".into(),
+                        author: Some("Frank Herbert".into()),
+                    },
+                ],
+            })
+        }
+
+        async fn critique(
+            &self,
+            books: &[String],
+            _enriched: &[EnrichedBook],
+            stats: &LibraryStats,
+            _sampled: bool,
+        ) -> Result<String, AppError> {
+            assert_eq!(books, ["Dune"]);
+            assert_eq!(stats.total_detected, 2);
+            Ok("A tolerable shelf; read Ulysses.".into())
+        }
+    }
+
+    struct EmptyBooks;
+
+    #[async_trait]
+    impl BooksProvider for EmptyBooks {
+        async fn enrich(&self, _books: Vec<DetectedBook>) -> Vec<EnrichedBook> {
+            Vec::new()
+        }
+    }
+
+    fn config() -> Config {
+        Config {
+            openai_api_key: SecretString::from("openai"),
+            google_books_api_key: SecretString::from("google"),
+            service_api_key: SecretString::from("service"),
+            vision_model: "vision".into(),
+            persona_model: "persona".into(),
+            max_image_bytes: 10_485_760,
+            max_image_pixels: 40_000_000,
+            max_books_to_enrich: 10,
+            request_timeout_seconds: 30,
+            google_timeout_seconds: 3,
+            rate_limit_per_minute: 30,
+            max_in_flight_requests: 20,
+        }
+    }
     #[test]
     fn removes_whitespace_and_case_duplicates() {
         let found = deduplicate(vec![
@@ -147,6 +216,22 @@ mod tests {
                 .iter()
                 .map(|b| &b.title)
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[tokio::test]
+    async fn pipeline_deduplicates_and_continues_after_google_misses() {
+        let mut png = Vec::new();
+        image::DynamicImage::new_rgba8(1, 1)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let pipeline = Pipeline::new(Arc::new(FakeAi), Arc::new(EmptyBooks), config());
+        let response = pipeline.judge(png).await.unwrap();
+        assert_eq!(response.detected_books, ["Dune"]);
+        assert_eq!(response.library_stats.books_enriched, 0);
+        assert_eq!(
+            response.professors_critique,
+            "A tolerable shelf; read Ulysses."
         );
     }
 }

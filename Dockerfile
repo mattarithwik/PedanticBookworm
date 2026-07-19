@@ -1,7 +1,7 @@
-FROM rust:1.85-bookworm AS build
+FROM rust:1.97-bookworm AS build
 WORKDIR /app
-COPY Cargo.toml ./
-RUN mkdir src && printf 'fn main() {}' > src/main.rs && cargo build --release
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && printf 'fn main() {}' > src/main.rs && cargo build --release --locked
 COPY src ./src
 RUN cargo build --release --locked
 

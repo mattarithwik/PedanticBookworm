@@ -130,8 +130,8 @@ pub fn normalize(value: &str) -> String {
         .nfkd()
         .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
         .collect();
-    let words: Vec<_> = folded
-        .to_lowercase()
+    let lowercase = folded.to_lowercase();
+    let words: Vec<_> = lowercase
         .split(|c: char| !c.is_alphanumeric())
         .filter(|s| !s.is_empty())
         .collect();
