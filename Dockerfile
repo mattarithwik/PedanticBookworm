@@ -1,0 +1,16 @@
+FROM rust:1.85-bookworm AS build
+WORKDIR /app
+COPY Cargo.toml ./
+RUN mkdir src && printf 'fn main() {}' > src/main.rs && cargo build --release
+COPY src ./src
+RUN cargo build --release --locked
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --create-home app
+COPY --from=build /app/target/release/pedantic-bookworm /usr/local/bin/pedantic-bookworm
+USER 10001
+ENV RUST_LOG=info
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD ["wget", "-qO-", "http://127.0.0.1:3000/health/ready"]
+ENTRYPOINT ["/usr/local/bin/pedantic-bookworm"]
