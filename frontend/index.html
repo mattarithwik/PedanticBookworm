@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Submit a photograph of your bookshelf for a mercilessly literary assessment."
+    />
+    <title>The Pedantic Bookworm</title>
+    <script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+      async
+      defer
+    ></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the examination</a>
+    <header class="masthead">
+      <a class="wordmark" href="/" aria-label="The Pedantic Bookworm home">
+        <span class="wordmark-mark" aria-hidden="true">PB</span>
+        <span>The Pedantic Bookworm</span>
+      </a>
+      <span class="edition">An entirely unsolicited appraisal</span>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">The professor is in</p>
+        <h1 id="page-title">Your bookshelf has been waiting to be judged.</h1>
+        <p class="lede">
+          Present one clear photograph. Our resident literary snob will identify the volumes,
+          inspect the evidence, and deliver a critique of questionable kindness.
+        </p>
+      </section>
+
+      <section id="examination" class="examination" aria-labelledby="upload-title">
+        <div class="section-heading">
+          <p class="folio">Examination I</p>
+          <h2 id="upload-title">Submit the evidence</h2>
+        </div>
+
+        <form id="judge-form" novalidate>
+          <div
+            id="drop-zone"
+            class="drop-zone"
+            tabindex="0"
+            role="button"
+            aria-describedby="upload-guidance"
+          >
+            <input
+              id="file-input"
+              class="visually-hidden"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+            />
+            <input
+              id="camera-input"
+              class="visually-hidden"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+            />
+            <div id="empty-upload" class="empty-upload">
+              <span class="upload-glyph" aria-hidden="true">⌁</span>
+              <p class="drop-title">Drop a shelf photograph here</p>
+              <p id="upload-guidance" class="muted">JPEG, PNG, or WebP · up to 10 MB</p>
+              <div class="button-row">
+                <button id="choose-button" class="button button-secondary" type="button">
+                  Choose photograph
+                </button>
+                <button id="camera-button" class="button button-quiet" type="button">
+                  Use camera
+                </button>
+              </div>
+            </div>
+            <div id="preview-panel" class="preview-panel" hidden>
+              <img id="preview-image" alt="Selected bookshelf preview" />
+              <div class="preview-caption">
+                <span id="file-name"></span>
+                <button id="remove-button" class="text-button" type="button">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <div>
+              <div id="turnstile-widget" class="turnstile-widget"></div>
+              <p class="privacy-note">The photograph is examined in memory and is never stored.</p>
+            </div>
+            <div class="submit-group">
+              <button id="submit-button" class="button button-primary" type="submit" disabled>
+                Invite judgment
+              </button>
+              <button id="cancel-button" class="text-button" type="button" hidden>Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="status-panel" class="status-panel" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <div>
+            <p id="status-title" class="status-title">Adjusting spectacles…</p>
+            <p class="muted">Dense shelves may take half a minute.</p>
+          </div>
+        </div>
+
+        <div id="error-panel" class="error-panel" role="alert" hidden>
+          <p class="error-kicker">The examination was interrupted</p>
+          <p id="error-message"></p>
+          <p id="error-request-id" class="request-id"></p>
+        </div>
+      </section>
+
+      <section id="results" class="results" aria-labelledby="results-title" hidden>
+        <div class="result-heading">
+          <div>
+            <p class="folio">The verdict</p>
+            <h2 id="results-title">Notes from the professor</h2>
+          </div>
+          <button id="reset-button" class="button button-secondary" type="button">
+            Judge another shelf
+          </button>
+        </div>
+
+        <blockquote id="critique" class="critique"></blockquote>
+        <p id="sampled-notice" class="sampled-notice" hidden></p>
+        <div id="stats-grid" class="stats-grid"></div>
+
+        <div class="result-columns">
+          <section aria-labelledby="genres-title">
+            <h3 id="genres-title">Genre composition</h3>
+            <div id="genre-chart" class="genre-chart"></div>
+          </section>
+          <section aria-labelledby="books-title">
+            <h3 id="books-title">Titles detected</h3>
+            <ol id="books-list" class="books-list"></ol>
+          </section>
+        </div>
+        <p id="result-request-id" class="request-id"></p>
+      </section>
+    </main>
+
+    <footer>
+      <p>No shelves were retained in the making of this judgment.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -3,9 +3,9 @@ use crate::{
     config::Config,
     domain::{DetectedBook, JudgeResponse},
     error::AppError,
+    gemini::AiProvider,
     google_books::BooksProvider,
     image_processing,
-    openai::AiProvider,
 };
 use rand::{Rng, seq::SliceRandom};
 use std::{collections::HashSet, sync::Arc, time::Duration};
@@ -115,8 +115,8 @@ mod tests {
     use crate::{
         config::Config,
         domain::{BookDetection, EnrichedBook, LibraryStats},
+        gemini::AiProvider,
         google_books::BooksProvider,
-        openai::AiProvider,
     };
     use async_trait::async_trait;
     use rand::SeedableRng;
@@ -168,9 +168,12 @@ mod tests {
 
     fn config() -> Config {
         Config {
-            openai_api_key: SecretString::from("openai"),
+            gemini_api_key: SecretString::from("gemini"),
             google_books_api_key: SecretString::from("google"),
             service_api_key: SecretString::from("service"),
+            turnstile_site_key: "test-site-key".into(),
+            turnstile_secret_key: SecretString::from("test-secret"),
+            turnstile_expected_hostname: "localhost".into(),
             vision_model: "vision".into(),
             persona_model: "persona".into(),
             max_image_bytes: 10_485_760,
@@ -179,7 +182,10 @@ mod tests {
             request_timeout_seconds: 30,
             google_timeout_seconds: 3,
             rate_limit_per_minute: 30,
+            public_rate_limit_per_minute: 3,
+            public_rate_limit_burst: 2,
             max_in_flight_requests: 20,
+            client_ip_header: None,
         }
     }
     #[test]

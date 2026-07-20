@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use pedantic_bookworm::{
-    api, config::Config, google_books::GoogleBooksClient, openai::OpenAiClient, pipeline::Pipeline,
+    api, config::Config, gemini::GeminiClient, google_books::GoogleBooksClient, pipeline::Pipeline,
+    turnstile::TurnstileClient,
 };
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -19,17 +20,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .pool_max_idle_per_host(20)
         .build()?;
     let pipeline = Arc::new(Pipeline::new(
-        Arc::new(OpenAiClient::new(http.clone(), config.clone())),
-        Arc::new(GoogleBooksClient::new(http, config.clone())),
+        Arc::new(GeminiClient::new(http.clone(), config.clone())),
+        Arc::new(GoogleBooksClient::new(http.clone(), config.clone())),
         config.clone(),
     ));
-    let app = api::router(config, pipeline);
+    let verifier = Arc::new(TurnstileClient::new(http, config.clone()));
+    let app = api::router(config, pipeline, verifier);
     let listener = TcpListener::bind("0.0.0.0:3000").await?;
     tracing::info!("listening on 0.0.0.0:3000");
-    axum::serve(listener, app)
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(async {
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await?;
     Ok(())
 }
