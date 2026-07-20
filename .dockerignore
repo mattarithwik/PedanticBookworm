@@ -1,0 +1,6 @@
+.git
+.github
+.env
+target
+frontend/node_modules
+public

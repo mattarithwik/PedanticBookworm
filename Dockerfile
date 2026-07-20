@@ -1,3 +1,10 @@
+FROM node:24-bookworm-slim AS frontend-build
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build
+
 FROM rust:1.97-bookworm AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
@@ -9,6 +16,8 @@ FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --create-home app
 COPY --from=build /app/target/release/pedantic-bookworm /usr/local/bin/pedantic-bookworm
+WORKDIR /app
+COPY --from=frontend-build /app/public ./public
 USER 10001
 ENV RUST_LOG=info
 EXPOSE 3000

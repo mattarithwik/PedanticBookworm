@@ -1,6 +1,6 @@
 # Staging validation
 
-Run this only against a non-production deployment with valid OpenAI and Google Books credentials.
+Run this only against a non-production deployment with valid Gemini and Google Books credentials.
 Never commit those credentials or the source bookshelf images.
 
 ## Corpus
@@ -28,7 +28,7 @@ Start the same OCI image that will be promoted, configured with staging-only val
 
 ```sh
 docker run --rm -p 3000:3000 \
-  -e OPENAI_API_KEY -e GOOGLE_BOOKS_API_KEY -e SERVICE_API_KEY \
+  -e GEMINI_API_KEY -e GOOGLE_BOOKS_API_KEY -e SERVICE_API_KEY \
   pedantic-bookworm:verify
 ```
 

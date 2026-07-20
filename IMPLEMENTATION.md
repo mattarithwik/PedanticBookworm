@@ -5,24 +5,25 @@
 Build a production-ready, stateless Rust microservice that:
 
 1. Accepts a bookshelf image.
-2. Uses OpenAI vision to identify legible books.
+2. Uses Gemini vision to identify legible books.
 3. Enriches a maximum of 10 sampled books concurrently through Google Books.
 4. Calculates deterministic library statistics.
 5. Generates a savage-but-playful Oxford-professor critique.
 6. Returns a typed JSON response without retaining the image.
 
-The first release is backend-only: no frontend, database, user accounts, or critique history.
+The release includes a stateless public frontend, but no database, user accounts, or critique
+history.
 
 ## 2. Architecture
 
 ```text
-Trusted client
-    │ Bearer authentication + multipart image
+Browser or trusted client
+    │ Turnstile or bearer authentication + multipart image
     ▼
 Axum API
     │ validate, orient, resize, Base64 encode
     ▼
-OpenAI vision extraction
+Gemini vision extraction
     │ structured BookDetection JSON
     ▼
 Deduplicate and randomly sample up to 10 books
@@ -32,12 +33,12 @@ Concurrent Google Books searches
     ▼
 Deterministic statistics aggregator
     ▼
-OpenAI professor persona
+Gemini professor persona
     ▼
 Structured API response
 ```
 
-Use one Cargo binary crate with separate modules for configuration, API handlers, domain types, OpenAI, Google Books, aggregation, orchestration, errors, authentication, and telemetry.
+Use one Cargo binary crate with separate modules for configuration, API handlers, domain types, Gemini, Google Books, aggregation, orchestration, errors, authentication, and telemetry.
 
 ## 3. Foundation and configuration
 
@@ -61,7 +62,7 @@ Use one Cargo binary crate with separate modules for configuration, API handlers
 Required environment variables:
 
 ```text
-OPENAI_API_KEY
+GEMINI_API_KEY
 GOOGLE_BOOKS_API_KEY
 SERVICE_API_KEY
 ```
@@ -69,18 +70,18 @@ SERVICE_API_KEY
 Defaults:
 
 ```text
-OPENAI_VISION_MODEL=gpt-5.6-terra
-OPENAI_PERSONA_MODEL=gpt-5.6-luna
+GEMINI_VISION_MODEL=gemini-3.5-flash
+GEMINI_PERSONA_MODEL=gemini-3.5-flash
 MAX_IMAGE_BYTES=10485760
 MAX_IMAGE_PIXELS=40000000
 MAX_BOOKS_TO_ENRICH=10
-REQUEST_TIMEOUT_SECONDS=30
+REQUEST_TIMEOUT_SECONDS=90
 GOOGLE_TIMEOUT_SECONDS=3
 RATE_LIMIT_PER_MINUTE=30
 MAX_IN_FLIGHT_REQUESTS=20
 ```
 
-Keep both models configurable. The defaults use the balanced tier for dense visual extraction and the lower-cost tier for the simpler persona task, based on the current [OpenAI model catalog](https://developers.openai.com/api/docs/models).
+Keep both models configurable. Both default to Gemini 3.5 Flash for consistent multimodal extraction and persona generation.
 
 ## 4. Public API
 
@@ -98,7 +99,7 @@ Requirements:
 - Correct image orientation and downscale images exceeding 6,000 pixels on their longest edge while preserving aspect ratio.
 - Base64-encode the normalized image as a data URL.
 
-OpenAI officially supports Base64 data URLs for vision input; use `detail: "original"` because bookshelf photographs are dense and text-sensitive. [Image input documentation](https://developers.openai.com/api/docs/guides/images-vision).
+Gemini accepts the normalized image as inline Base64 data; bookshelf photographs are dense and text-sensitive.
 
 Successful response:
 
@@ -148,7 +149,7 @@ Status mapping:
 - `415`: unsupported or invalid image format
 - `422`: image recognized but could not be interpreted
 - `429`: local rate limit exceeded
-- `502`: unusable OpenAI upstream response
+- `502`: unusable Gemini upstream response
 - `504`: upstream timeout
 - `500`: unexpected internal error
 
@@ -161,7 +162,7 @@ Also expose:
 
 ## 5. Vision extraction
 
-Call the OpenAI Responses API directly through the shared `reqwest::Client`. Use strict Structured Outputs rather than extracting JSON from free-form text. [Structured Outputs documentation](https://developers.openai.com/api/docs/guides/structured-outputs).
+Call Gemini's `generateContent` API directly through the shared `reqwest::Client`, requesting JSON-schema output rather than extracting JSON from free-form text.
 
 Internal schema:
 
@@ -251,7 +252,7 @@ Generate a deterministic internal summary for the persona prompt rather than ask
 
 ## 8. Professor persona
 
-Send the detected books, enrichment results, statistics, sampled status, and total visible count to the second OpenAI Responses request.
+Send the detected books, enrichment results, statistics, sampled status, and total visible count to the second Gemini request.
 
 Prompt requirements:
 
@@ -273,8 +274,8 @@ If the shelf is valid but no titles are legible, use a separate prompt that asks
 - Reuse pooled HTTP clients; never construct a client per request.
 - Limit incoming requests to 30 per minute with a burst of five.
 - Cap active pipeline executions at 20 to protect paid upstream APIs.
-- Use a configurable 30-second safety timeout while treating eight seconds as the performance target, per the selected quality-first policy.
-- Retry OpenAI once on transient `429` or `5xx` errors.
+- Use a configurable 90-second safety timeout while treating eight seconds as the performance target, per the selected quality-first policy.
+- Retry Gemini once on transient `429` or `5xx` errors.
 - Process image bytes entirely in memory and release them when the request ends.
 - Never persist images, Base64 data, critiques, or detected titles.
 - Do not include uploaded data in logs, metrics, panic messages, or tracing spans.
@@ -289,7 +290,7 @@ If the shelf is valid but no titles are legible, use a separate prompt that asks
    - Initialize Git/Cargo, domain types, configuration, API/error schemas, OpenAPI, formatting and lint settings.
 
 2. **External clients**
-   - Implement OpenAI Responses and Google Books clients behind injectable traits.
+   - Implement Gemini and Google Books clients behind injectable traits.
    - Add strict deserialization, timeout, and retry behavior.
 
 3. **Deterministic pipeline**
@@ -354,7 +355,7 @@ Release acceptance:
 
 ## 12. Locked assumptions
 
-- OpenAI is the only AI provider in v1; no Anthropic adapter is included.
+- Gemini is the only AI provider in v1; no alternate adapter is included.
 - The API is called by a trusted application backend using a bearer secret.
 - English extraction prompts and critiques only.
 - Statistics for shelves larger than 10 books describe the random sample, while the response reports the full detected count.
